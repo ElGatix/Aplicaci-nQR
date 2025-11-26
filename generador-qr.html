@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Códigos QR - Sistema de Registro</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      padding: 40px;
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2em;
+    }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+    
+    label {
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 8px;
+      font-size: 0.9em;
+    }
+    
+    input, select {
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1em;
+      transition: border-color 0.3s;
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 1.1em;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+      font-weight: 600;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    .qr-container {
+      margin-top: 40px;
+      text-align: center;
+      padding: 30px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      display: none;
+    }
+    
+    .qr-container.active {
+      display: block;
+    }
+    
+    #qr-image {
+      max-width: 300px;
+      margin: 20px auto;
+      display: block;
+      border: 5px solid white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .qr-info {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 20px;
+      text-align: left;
+    }
+    
+    .qr-info h3 {
+      color: #667eea;
+      margin-bottom: 15px;
+    }
+    
+    .qr-info p {
+      margin: 8px 0;
+      color: #555;
+    }
+    
+    .qr-info strong {
+      color: #333;
+    }
+    
+    .btn-download {
+      margin-top: 20px;
+      background: #28a745;
+    }
+    
+    .btn-download:hover {
+      box-shadow: 0 5px 20px rgba(40, 167, 69, 0.4);
+    }
+    
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎫 Generador de Códigos QR</h1>
+    
+    <form id="qr-form">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="nombre">Nombre Completo *</label>
+          <input type="text" id="nombre" required placeholder="Ej: Juan Pérez García">
+        </div>
+        
+        <div class="form-group">
+          <label for="edad">Edad *</label>
+          <input type="number" id="edad" required min="1" max="100" placeholder="25">
+        </div>
+        
+        <div class="form-group">
+          <label for="genero">Género *</label>
+          <select id="genero" required>
+            <option value="">Seleccionar...</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Femenino">Femenino</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="area">Área *</label>
+          <input type="text" id="area" required placeholder="Ej: Desarrollo, Biblioteca">
+        </div>
+        
+        <div class="form-group">
+          <label for="curso">Curso *</label>
+          <input type="text" id="curso" required placeholder="Ej: Programación Web">
+        </div>
+        
+        <div class="form-group full-width">
+          <label for="correo">Correo Institucional *</label>
+          <input type="email" id="correo" required placeholder="correo@institucion.edu.gt">
+        </div>
+        
+        <div class="form-group">
+          <label for="equipo">Equipo *</label>
+          <select id="equipo" required>
+            <option value="">Seleccionar...</option>
+            <option value="Laptop">Laptop</option>
+            <option value="Desktop">Desktop</option>
+            <option value="Tablet">Tablet</option>
+            <option value="Sin equipo">Sin equipo</option>
+          </select>
+        </div>
+      </div>
+      
+      <button type="submit">Generar Código QR</button>
+    </form>
+    
+    <div class="qr-container" id="qr-container">
+      <h2>✅ Código QR Generado</h2>
+      <img id="qr-image" alt="Código QR" />
+      
+      <div class="qr-info">
+        <h3>Información del Usuario</h3>
+        <div id="user-info"></div>
+      </div>
+      
+      <button class="btn-download" id="btn-download">📥 Descargar Código QR</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <script>
+    const form = document.getElementById('qr-form');
+    const qrContainer = document.getElementById('qr-container');
+    const qrImage = document.getElementById('qr-image');
+    const userInfo = document.getElementById('user-info');
+    const btnDownload = document.getElementById('btn-download');
+    
+    let currentQRData = null;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      // Recopilar datos del formulario
+      const data = {
+        Nombre: document.getElementById('nombre').value,
+        Edad: parseInt(document.getElementById('edad').value),
+        Genero: document.getElementById('genero').value,
+        Area: document.getElementById('area').value,
+        Curso: document.getElementById('curso').value,
+        Correo: document.getElementById('correo').value,
+        Equipo: document.getElementById('equipo').value
+      };
+      
+      currentQRData = data;
+      
+      // Generar código QR
+      QRCode.toDataURL(JSON.stringify(data), { 
+        width: 300,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        }
+      }, (err, url) => {
+        if (err) {
+          console.error(err);
+          alert('Error al generar el código QR');
+          return;
+        }
+        
+        // Mostrar código QR
+        qrImage.src = url;
+        
+        // Mostrar información del usuario
+        userInfo.innerHTML = `
+          <p><strong>Nombre:</strong> ${data.Nombre}</p>
+          <p><strong>Edad:</strong> ${data.Edad} años</p>
+          <p><strong>Género:</strong> ${data.Genero}</p>
+          <p><strong>Área:</strong> ${data.Area}</p>
+          <p><strong>Curso:</strong> ${data.Curso}</p>
+          <p><strong>Correo:</strong> ${data.Correo}</p>
+          <p><strong>Equipo:</strong> ${data.Equipo}</p>
+        `;
+        
+        // Mostrar contenedor del QR
+        qrContainer.classList.add('active');
+        
+        // Scroll hacia el QR
+        qrContainer.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+    
+    // Descargar código QR
+    btnDownload.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `QR_${currentQRData.Nombre.replace(/\s/g, '_')}.png`;
+      link.href = qrImage.src;
+      link.click();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#667eea">
+  <meta name="description" content="Sistema de registro con códigos QR para entrada y salida">
+  <link rel="manifest" href="manifest.json">
+  <title>Sistema de Registro QR</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    
+    .header h1 {
+      color: #333;
+      margin-bottom: 5px;
+    }
+    
+    .header p {
+      color: #666;
+    }
+    
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    
+    .scanner-section, .records-section {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    
+    h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    #scanner-container {
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      position: relative;
+    }
+    
+    #qr-video {
+      width: 100%;
+      display: block;
+    }
+    
+    .scanner-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 250px;
+      height: 250px;
+      border: 3px solid #00ff00;
+      border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    
+    .scanner-overlay::before,
+    .scanner-overlay::after {
+      content: '';
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border: 4px solid #00ff00;
+    }
+    
+    .scanner-overlay::before {
+      top: -4px;
+      left: -4px;
+      border-right: none;
+      border-bottom: none;
+    }
+    
+    .scanner-overlay::after {
+      bottom: -4px;
+      right: -4px;
+      border-left: none;
+      border-top: none;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+    
+    button {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+    
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+    
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+    
+    .user-card {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+      margin-top: 20px;
+      display: none;
+    }
+    
+    .user-card.active {
+      display: block;
+      animation: fadeIn 0.3s;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .user-card h3 {
+      color: #333;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #667eea;
+    }
+    
+    .user-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    
+    .user-info-item {
+      padding: 8px;
+      background: white;
+      border-radius: 5px;
+    }
+    
+    .user-info-item strong {
+      color: #667eea;
+      display: block;
+      font-size: 0.85em;
+      margin-bottom: 3px;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    .action-buttons button {
+      flex: 1;
+    }
+    
+    .records-list {
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    
+    .record-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .record-item.salida {
+      border-left-color: #dc3545;
+    }
+    
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    
+    .record-name {
+      font-weight: 600;
+      color: #333;
+      font-size: 1.1em;
+    }
+    
+    .record-time {
+      color: #666;
+      font-size: 0.9em;
+    }
+    
+    .record-type {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+    
+    .record-type.entrada {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .record-type.salida {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .record-details {
+      font-size: 0.9em;
+      color: #666;
+      margin-top: 5px;
+    }
+    
+    .status-message {
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      text-align: center;
+      display: none;
+    }
+    
+    .status-message.active {
+      display: block;
+    }
+    
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: 2em;
+      font-weight: bold;
+      display: block;
+    }
+    
+    .stat-label {
+      font-size: 0.9em;
+      opacity: 0.9;
+    }
+    
+    @media (max-width: 900px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .user-info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📱 Sistema de Registro QR</h1>
+      <p>Escanea el código QR para registrar entrada o salida</p>
+    </div>
+    
+    <div class="main-content">
+      <!-- Sección del Escáner -->
+      <div class="scanner-section">
+        <h2>📷 Escáner de Código QR</h2>
+        
+        <div id="scanner-container">
+          <video id="qr-video" playsinline></video>
+          <div class="scanner-overlay"></div>
+        </div>
+        
+        <div class="controls">
+          <button class="btn-primary" id="btn-start">Iniciar Cámara</button>
+          <button class="btn-secondary" id="btn-stop" style="display: none;">Detener Cámara</button>
+        </div>
+        
+        <div class="status-message" id="status-message"></div>
+        
+        <!-- Tarjeta de Usuario Escaneado -->
+        <div class="user-card" id="user-card">
+          <h3>👤 Información del Usuario</h3>
+          <div class="user-info-grid" id="user-info-grid"></div>
+          <div class="action-buttons">
+            <button class="btn-success" id="btn-entrada">✅ Registrar Entrada</button>
+            <button class="btn-danger" id="btn-salida">🚪 Registrar Salida</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sección de Registros -->
+      <div class="records-section">
+        <h2>📋 Registros de Hoy</h2>
+        
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-number" id="stat-total">0</span>
+            <span class="stat-label">Total</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number" id="stat-entradas">0</span>
+            <span class="stat-label">Entradas</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number" id="stat-salidas">0</span>
+            <span class="stat-label">Salidas</span>
+          </div>
+        </div>
+        
+        <div class="records-list" id="records-list">
+          <p style="text-align: center; color: #999; padding: 40px 0;">
+            No hay registros aún. Escanea un código QR para comenzar.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script>
+    // Variables globales
+    let videoStream = null;
+    let scanning = false;
+    let currentUserData = null;
+    let records = JSON.parse(localStorage.getItem('qr_records')) || [];
+    
+    // Elementos del DOM
+    const video = document.getElementById('qr-video');
+    const btnStart = document.getElementById('btn-start');
+    const btnStop = document.getElementById('btn-stop');
+    const userCard = document.getElementById('user-card');
+    const userInfoGrid = document.getElementById('user-info-grid');
+    const btnEntrada = document.getElementById('btn-entrada');
+    const btnSalida = document.getElementById('btn-salida');
+    const statusMessage = document.getElementById('status-message');
+    const recordsList = document.getElementById('records-list');
+    
+    // Inicializar
+    updateStats();
+    displayRecords();
+    
+    // Iniciar cámara
+    btnStart.addEventListener('click', async () => {
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' }
+        });
+        video.srcObject = videoStream;
+        video.play();
+        scanning = true;
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'block';
+        scanQRCode();
+        showStatus('Cámara iniciada. Apunta al código QR.', 'success');
+      } catch (error) {
+        console.error('Error al acceder a la cámara:', error);
+        showStatus('Error al acceder a la cámara. Verifica los permisos.', 'error');
+      }
+    });
+    
+    // Detener cámara
+    btnStop.addEventListener('click', () => {
+      stopCamera();
+      showStatus('Cámara detenida.', 'success');
+    });
+    
+    // Función para escanear código QR
+    function scanQRCode() {
+      if (!scanning) return;
+      
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.height = video.videoHeight;
+        canvas.width = video.videoWidth;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        
+        if (code) {
+          try {
+            const data = JSON.parse(code.data);
+            handleQRData(data);
+            return; // Detener escaneo después de detectar un código
+          } catch (error) {
+            console.error('Error al parsear datos del QR:', error);
+          }
+        }
+      }
+      
+      requestAnimationFrame(scanQRCode);
+    }
+    
+    // Manejar datos del QR escaneado
+    function handleQRData(data) {
+      currentUserData = data;
+      displayUserInfo(data);
+      userCard.classList.add('active');
+      showStatus('✅ Código QR escaneado correctamente', 'success');
+      stopCamera();
+    }
+    
+    // Mostrar información del usuario
+    function displayUserInfo(data) {
+      userInfoGrid.innerHTML = `
+        <div class="user-info-item">
+          <strong>Nombre</strong>
+          ${data.Nombre}
+        </div>
+        <div class="user-info-item">
+          <strong>Edad</strong>
+          ${data.Edad} años
+        </div>
+        <div class="user-info-item">
+          <strong>Género</strong>
+          ${data.Genero}
+        </div>
+        <div class="user-info-item">
+          <strong>Área</strong>
+          ${data.Area}
+        </div>
+        <div class="user-info-item">
+          <strong>Curso</strong>
+          ${data.Curso}
+        </div>
+        <div class="user-info-item">
+          <strong>Correo</strong>
+          ${data.Correo}
+        </div>
+        <div class="user-info-item">
+          <strong>Equipo</strong>
+          ${data.Equipo}
+        </div>
+      `;
+    }
+    
+    // Registrar entrada
+    btnEntrada.addEventListener('click', () => {
+      if (!currentUserData) return;
+      
+      const record = {
+        ...currentUserData,
+        tipo: 'entrada',
+        fecha: new Date().toLocaleDateString('es-GT'),
+        hora: new Date().toLocaleTimeString('es-GT'),
+        timestamp: new Date().getTime()
+      };
+      
+      records.unshift(record);
+      saveRecords();
+      displayRecords();
+      updateStats();
+      showStatus(`✅ Entrada registrada para ${currentUserData.Nombre}`, 'success');
+      resetScanner();
+    });
+    
+    // Registrar salida
+    btnSalida.addEventListener('click', () => {
+      if (!currentUserData) return;
+      
+      const record = {
+        ...currentUserData,
+        tipo: 'salida',
+        fecha: new Date().toLocaleDateString('es-GT'),
+        hora: new Date().toLocaleTimeString('es-GT'),
+        timestamp: new Date().getTime()
+      };
+      
+      records.unshift(record);
+      saveRecords();
+      displayRecords();
+      updateStats();
+      showStatus(`🚪 Salida registrada para ${currentUserData.Nombre}`, 'success');
+      resetScanner();
+    });
+    
+    // Mostrar registros
+    function displayRecords() {
+      if (records.length === 0) {
+        recordsList.innerHTML = `
+          <p style="text-align: center; color: #999; padding: 40px 0;">
+            No hay registros aún. Escanea un código QR para comenzar.
+          </p>
+        `;
+        return;
+      }
+      
+      recordsList.innerHTML = records.map(record => `
+        <div class="record-item ${record.tipo}">
+          <div class="record-header">
+            <span class="record-name">${record.Nombre}</span>
+            <span class="record-type ${record.tipo}">${record.tipo.toUpperCase()}</span>
+          </div>
+          <div class="record-time">📅 ${record.fecha} - ⏰ ${record.hora}</div>
+          <div class="record-details">
+            📍 ${record.Area} | 📚 ${record.Curso} | 💻 ${record.Equipo}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Actualizar estadísticas
+    function updateStats() {
+      const today = new Date().toLocaleDateString('es-GT');
+      const todayRecords = records.filter(r => r.fecha === today);
+      const entradas = todayRecords.filter(r => r.tipo === 'entrada').length;
+      const salidas = todayRecords.filter(r => r.tipo === 'salida').length;
+      
+      document.getElementById('stat-total').textContent = todayRecords.length;
+      document.getElementById('stat-entradas').textContent = entradas;
+      document.getElementById('stat-salidas').textContent = salidas;
+    }
+    
+    // Guardar registros en localStorage
+    function saveRecords() {
+      localStorage.setItem('qr_records', JSON.stringify(records));
+    }
+    
+    // Mostrar mensaje de estado
+    function showStatus(message, type) {
+      statusMessage.textContent = message;
+      statusMessage.className = `status-message active ${type}`;
+      setTimeout(() => {
+        statusMessage.classList.remove('active');
+      }, 3000);
+    }
+    
+    // Detener cámara
+    function stopCamera() {
+      scanning = false;
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+      btnStart.style.display = 'block';
+      btnStop.style.display = 'none';
+    }
+    
+    // Reiniciar escáner
+    function resetScanner() {
+      currentUserData = null;
+      userCard.classList.remove('active');
+    }
+    
+    // Registrar Service Worker para PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+          .then(registration => {
+            console.log('Service Worker registrado:', registration.scope);
+          })
+          .catch(error => {
+            console.log('Error al registrar Service Worker:', error);
+          });
+      });
+    }
+  </script>
+</body>
+</html>
